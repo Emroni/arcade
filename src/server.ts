@@ -21,7 +21,7 @@ const handler = app.getRequestHandler();
 
 app.prepare().then(() => {
     // Properties
-    let tickData: any = {};
+    let tickData: any = null;
     const players: Map<string, Player> = new Map();
 
     // Create server

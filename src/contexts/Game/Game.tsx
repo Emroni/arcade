@@ -127,7 +127,9 @@ class Game extends Component<GameProviderProps, GameState> {
     };
 
     handleViewerGameTick = (tickData: any) => {
-        this.game?.viewerGameTick(tickData);
+        if (this.game && tickData) {
+            this.game.viewerGameTick(tickData);
+        }
     };
 
     render() {
