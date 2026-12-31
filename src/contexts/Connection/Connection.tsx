@@ -1,12 +1,11 @@
 'use client';
 import { GameTick } from '@/game/types';
-import { withPathname } from '@/hooks';
 import logger from '@/logger';
 import { Player, PlayerData, ViewerSyncPayload } from '@/types';
 import _ from 'lodash';
 import { Component, createContext, useContext } from 'react';
 import { Socket, io } from 'socket.io-client';
-import { compose } from '../utils';
+import { compose, withPathname } from '../utils';
 import { ConnectionListener, ConnectionProviderProps, ConnectionState } from './Connection.types';
 
 const ConnectionContext = createContext<ConnectionState>({} as ConnectionState);
