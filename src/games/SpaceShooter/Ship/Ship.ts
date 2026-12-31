@@ -5,7 +5,6 @@ import { ShipData } from './Ship.types';
 
 export class Ship extends PIXI.Container {
     // Elements
-    app: PIXI.Application;
     healthBar: PIXI.Graphics;
     nameText: PIXI.Text;
     sprite: PIXI.Sprite;
@@ -25,14 +24,11 @@ export class Ship extends PIXI.Container {
     velocityX = 0;
     velocityY = 0;
 
-    constructor(app: PIXI.Application, player: Player) {
+    constructor(player: Player) {
         // Initialize parent class
         super({
             label: player.id,
         });
-
-        // Initialize elements
-        this.app = app;
 
         // Add sprite
         this.sprite = new PIXI.Sprite();

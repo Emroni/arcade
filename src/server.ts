@@ -2,7 +2,6 @@ import logger from '@/logger';
 import next from 'next';
 import { createServer } from 'node:http';
 import { Server, Socket } from 'socket.io';
-import { GameTick } from './game/types';
 import {
     Player,
     PlayerButton,
@@ -22,7 +21,7 @@ const handler = app.getRequestHandler();
 
 app.prepare().then(() => {
     // Properties
-    let gameTick: GameTick | null = null;
+    let tickData: any = {};
     const players: Map<string, Player> = new Map();
 
     // Create server
@@ -110,14 +109,14 @@ app.prepare().then(() => {
         const newHostSocket = io.sockets.sockets.get(newHostId);
         if (newHostSocket) {
             newHostSocket.join('host');
-            newHostSocket.emit('server.host.set', gameTick);
+            newHostSocket.emit('server.host.set', tickData);
             logger.server('viewer', `[${newHostId}] Set as new host`);
         }
     }
 
     // Host
-    function handleHostGameTick(data: GameTick) {
-        gameTick = data;
+    function handleHostGameTick(data: any) {
+        tickData = data;
         io.to('viewer').except('host').emit('server.viewer.game.tick', data);
     }
 
@@ -176,8 +175,6 @@ app.prepare().then(() => {
     }
 
     function handleViewerReady(socket: Socket) {
-        if (gameTick) {
-            socket.emit('server.viewer.game.tick', gameTick);
-        }
+        socket.emit('server.viewer.game.tick', tickData);
     }
 });

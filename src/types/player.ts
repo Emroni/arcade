@@ -1,5 +1,6 @@
 export type PlayerButton = 'a' | 'b';
 export type PlayerData = Partial<Player>;
+export type PlayerScores = [string, number][];
 
 export interface Player {
     color: string;

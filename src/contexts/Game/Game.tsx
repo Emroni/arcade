@@ -1,7 +1,6 @@
 'use client';
-import { Bullet, Ship } from '@/game';
-import { GameTick } from '@/game/types';
-import { PlayerButtonPayload, PlayerControlPayload } from '@/types';
+import { SpaceShooter } from '@/games/SpaceShooter/SpaceShooter';
+import { Player, PlayerButtonPayload, PlayerControlPayload } from '@/types';
 import _ from 'lodash';
 import * as PIXI from 'pixi.js';
 import { Component, createContext, useContext } from 'react';
@@ -15,31 +14,15 @@ export const useGame = () => useContext(GameContext);
 
 class Game extends Component<GameProviderProps, GameState> {
     app: PIXI.Application;
-    background?: PIXI.TilingSprite;
-    bulletsContainer: PIXI.Container<Bullet>;
-    container: PIXI.Container;
-    shipsContainer: PIXI.Container<Ship>;
 
     active = false;
-    gameTick: GameTick | null = null;
+    game: SpaceShooter | null = null;
 
     constructor(props: GameProviderProps) {
         super(props);
 
         // Create app
         this.app = new PIXI.Application();
-
-        // Add container
-        this.container = new PIXI.Container<Ship>();
-        this.app.stage.addChild(this.container);
-
-        // Add bullets container
-        this.bulletsContainer = new PIXI.Container<Bullet>();
-        this.container.addChild(this.bulletsContainer);
-
-        // Add ships container
-        this.shipsContainer = new PIXI.Container<Ship>();
-        this.container.addChild(this.shipsContainer);
 
         // Initialize state
         this.state = {
@@ -53,13 +36,6 @@ class Game extends Component<GameProviderProps, GameState> {
 
         // Initialize app
         await this.app.init();
-
-        // Add background
-        this.background = new PIXI.TilingSprite({
-            texture: await PIXI.Assets.load('/space.png'),
-        });
-        this.app.stage.addChildAt(this.background, 0);
-        this.background.anchor.set(0.5);
 
         // Update state
         this.setState({
@@ -90,28 +66,23 @@ class Game extends Component<GameProviderProps, GameState> {
         const { connection } = this.props;
 
         // Start game loop if host
-        if (!this.active && this.app.ticker && this.props.connection.host) {
+        if (!this.active && this.app.ticker && connection.host) {
             this.active = true;
             this.app.ticker.minFPS = 20;
             this.app.ticker.maxFPS = 30;
             this.app.ticker.add(this.hostTick);
         }
 
-        // Update elements
+        // Create game
+        if (this.props.connection.role === 'viewer' && !this.game) {
+            this.game = new SpaceShooter(this.app.stage);
+        }
+
+        // Update players
         if (connection.players !== prevProps.connection.players) {
-            this.updateShips();
+            this.updatePlayers(prevProps.connection.players, connection.players);
         }
     }
-
-    updateState = async (
-        newState: Partial<GameState> | ((prevState: GameState) => Partial<GameState> | null) | null,
-    ) => {
-        return new Promise<GameState>(resolve => {
-            this.setState(newState as GameState, () => {
-                resolve(this.state);
-            });
-        });
-    };
 
     mountCanvas = (container: HTMLDivElement) => {
         container.appendChild(this.app.canvas);
@@ -120,142 +91,43 @@ class Game extends Component<GameProviderProps, GameState> {
     };
 
     handleResize = () => {
-        // Get size and position based on smallest side
-        const size = Math.min(this.app.canvas.width, this.app.canvas.height);
-        const scale = size / 1000;
-        const centerX = this.app.canvas.width / 2;
-        const centerY = this.app.canvas.height / 2;
-
-        // Resize background
-        this.background!.position.set(centerX, centerY);
-        this.background!.height = size;
-        this.background!.width = size;
-
-        // Resize container
-        this.container.scale.set(scale);
-        this.container.position.set(centerX - size / 2, centerY - size / 2);
+        this.game?.resize(this.app.canvas.width, this.app.canvas.height);
     };
 
-    updateShips = () => {
-        const { players } = this.props.connection;
-
-        // Update existing ships
-        this.shipsContainer.children.forEach(ship => {
-            const player = players.find(p => p.id === ship.label);
-            if (player) {
-                // Apply updates
-                ship.update(player);
-            } else {
-                // Remove ships of removed players
-                ship.destroy(true);
-            }
+    updatePlayers = (prevPlayers: Player[], nextPlayers: Player[]) => {
+        const addedPlayers = nextPlayers.filter(player => !prevPlayers.some(p => p.id === player.id));
+        const removedPlayers = prevPlayers.filter(player => !nextPlayers.some(p => p.id === player.id));
+        const updatedPlayers = nextPlayers.filter(player => {
+            const prevPlayer = prevPlayers.find(p => p.id === player.id);
+            return prevPlayer && !_.isEqual(player, prevPlayer);
         });
-
-        // Add new ships
-        players.forEach(player => {
-            if (!this.shipsContainer.getChildByLabel(player.id)) {
-                // Add new ship
-                const ship = new Ship(this.app, player);
-                this.shipsContainer.addChild(ship);
-            }
-        });
+        this.game?.updatePlayers(addedPlayers, updatedPlayers, removedPlayers);
     };
 
-    // Host
     hostTick = () => {
-        const { connection } = this.props;
-
-        // Tick elements
-        const bullets = this.bulletsContainer.children.filter(bullet => bullet.playerId).map(bullet => bullet.tick());
-        const ships = this.shipsContainer.children.map(ship => ship.tick());
-
-        // Check collisions
-        for (const bullet of this.bulletsContainer.children) {
-            // Skip inactive bullets
-            if (!bullet.playerId) {
-                continue;
-            }
-
-            // Check against ships
-            for (const ship of this.shipsContainer.children) {
-                // Skip dead ships and own bullets
-                if (!ship.health || ship.label === bullet.playerId) {
-                    continue;
-                }
-
-                // Check distance
-                const dx = ship.x - bullet.position.x;
-                const dy = ship.y - bullet.position.y;
-                const distance = Math.sqrt(dx * dx + dy * dy);
-                if (distance > 16) {
-                    continue;
-                }
-
-                // Hit ship
-                if (ship.hit()) {
-                    connection.updatePlayerScore(bullet.playerId);
-                }
-                bullet.reset();
-                break;
-            }
-        }
-
-        // Emit event
-        const gameTick: GameTick = {
-            bullets,
-            ships,
-        };
-        if (!_.isEqual(this.gameTick, gameTick)) {
-            this.gameTick = gameTick;
-            connection.emit('host.server.game.tick', gameTick);
-        }
-    };
-
-    handleHostPlayerButton = (payload: PlayerButtonPayload) => {
-        // Get ship
-        const ship = this.shipsContainer.children.find(s => s.label === payload.id);
-        if (!ship) {
+        if (!this.game) {
             return;
         }
 
-        // Find existing bullet or create new one
-        let bullet = this.bulletsContainer.children.find(b => !b.playerId);
-        if (!bullet) {
-            bullet = new Bullet(this.app);
-            this.bulletsContainer.addChild(bullet);
-        }
-        bullet.fire(ship);
+        const { connection } = this.props;
+        const { scores, ...tickData } = this.game.hostTick();
+        connection.emit('host.server.game.tick', tickData);
+
+        scores?.forEach(([playerId, amount]) => {
+            connection.updatePlayerScore(playerId, amount);
+        });
+    };
+
+    handleHostPlayerButton = (payload: PlayerButtonPayload) => {
+        this.game?.hostPlayerButton(payload);
     };
 
     handleHostPlayerControl = (payload: PlayerControlPayload) => {
-        const ship = this.shipsContainer.getChildByLabel(payload.id) as Ship | null;
-        ship?.control(payload);
+        this.game?.hostPlayerControl(payload);
     };
 
-    // Viewer
-    handleViewerGameTick = (gameTick: GameTick) => {
-        this.gameTick = gameTick;
-
-        // Set bullets
-        gameTick.bullets.forEach((bulletData, index) => {
-            let bullet = this.bulletsContainer.children[index];
-            if (!bullet) {
-                bullet = new Bullet(this.app);
-                this.bulletsContainer.addChild(bullet);
-            }
-            bullet.set(bulletData);
-        });
-
-        // Reset unused bullets
-        if (this.bulletsContainer.children.length > gameTick.bullets.length) {
-            this.bulletsContainer.children.slice(gameTick.bullets.length).forEach(bullet => bullet.reset());
-        }
-
-        // Set ships
-        gameTick.ships.forEach(shipData => {
-            const ship = this.shipsContainer.getChildByLabel(shipData.id) as Ship | null;
-            ship?.set(shipData);
-        });
+    handleViewerGameTick = (tickData: any) => {
+        this.game?.viewerGameTick(tickData);
     };
 
     render() {

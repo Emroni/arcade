@@ -3,7 +3,6 @@ import { Ship } from '../Ship/Ship';
 import { BulletData } from './Bullet.types';
 
 export class Bullet extends PIXI.Container {
-    app: PIXI.Application;
     shape: PIXI.Graphics;
 
     playerId: string | null = null;
@@ -11,12 +10,11 @@ export class Bullet extends PIXI.Container {
     velocityX = 0;
     velocityY = 0;
 
-    constructor(app: PIXI.Application) {
+    constructor() {
         // Initialize parent class
         super();
 
         // Initialize properties
-        this.app = app;
         this.reset();
 
         // Add shape

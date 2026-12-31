@@ -1,5 +1,4 @@
 'use client';
-import { GameTick } from '@/game/types';
 import logger from '@/logger';
 import { Player, PlayerData, ViewerSyncPayload } from '@/types';
 import _ from 'lodash';
@@ -118,12 +117,12 @@ class Connection extends Component<ConnectionProviderProps, ConnectionState> {
         });
     };
 
-    handleHostSet = async (gameTick: GameTick) => {
+    handleHostSet = async (tickData: any) => {
         logger.client('connection', 'Set as host');
         await this.updateState({
             host: true,
         });
-        this.socket?.listeners('viewer.game.tick').forEach(l => l(gameTick));
+        this.socket?.listeners('viewer.game.tick').forEach(l => l(tickData));
     };
 
     handleViewerSync = (payload: ViewerSyncPayload) => {
@@ -207,10 +206,10 @@ class Connection extends Component<ConnectionProviderProps, ConnectionState> {
         this.emit('player.server.update', data);
     };
 
-    updatePlayerScore = async (playerId: string) => {
+    updatePlayerScore = async (playerId: string, amount: number) => {
         // Update state
         const newState = await this.updateState(prevState => ({
-            players: prevState.players.map(p => (p.id === playerId ? { ...p, score: p.score + 1 } : p)),
+            players: prevState.players.map(p => (p.id === playerId ? { ...p, score: p.score + amount } : p)),
         }));
 
         // Emit event
