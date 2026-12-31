@@ -1,7 +1,7 @@
+import logger from '@/logger';
 import next from 'next';
 import { createServer } from 'node:http';
 import { Server, Socket } from 'socket.io';
-import { debugServer } from './debug';
 import { GameTick } from './game/types';
 import {
     Player,
@@ -42,7 +42,7 @@ app.prepare().then(() => {
             process.exit(1);
         })
         .listen(port, () => {
-            debugServer('socket', `Ready on http://${hostname}:${port}`);
+            logger.server('socket', `Ready on http://${hostname}:${port}`);
         });
 
     // Handle connections
@@ -50,20 +50,20 @@ app.prepare().then(() => {
         // Get role
         const role = socket.handshake.query.role as string;
         if (role !== 'player' && role !== 'viewer') {
-            debugServer('socket', `[${socket.id}] Invalid role '${role}'`);
+            logger.server('socket', `[${socket.id}] Invalid role '${role}'`);
             socket.disconnect(true);
             return;
         }
 
         // Join role room
-        debugServer(role, `[${socket.id}] Connected`);
+        logger.server(role, `[${socket.id}] Connected`);
         socket.join(role);
         pickHost();
         syncViewers();
 
         // Handle disconnect
         socket.on('disconnect', () => {
-            debugServer(role, `[${socket.id}] Disconnected`);
+            logger.server(role, `[${socket.id}] Disconnected`);
 
             // Handle role
             if (role === 'player') {
@@ -111,7 +111,7 @@ app.prepare().then(() => {
         if (newHostSocket) {
             newHostSocket.join('host');
             newHostSocket.emit('server.host.set', gameTick);
-            debugServer('viewer', `[${newHostId}] Set as new host`);
+            logger.server('viewer', `[${newHostId}] Set as new host`);
         }
     }
 

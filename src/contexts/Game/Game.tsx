@@ -1,24 +1,17 @@
 'use client';
-import { debugClient } from '@/debug';
 import { Bullet, Ship } from '@/game';
 import { GameTick } from '@/game/types';
 import { PlayerButtonPayload, PlayerControlPayload } from '@/types';
-import { compose } from '@/utils';
 import _ from 'lodash';
 import * as PIXI from 'pixi.js';
 import { Component, createContext, useContext } from 'react';
 import { withConnection } from '../Connection/Connection';
+import { compose } from '../utils';
 import { GameProviderProps, GameState } from './Game.types';
 
 export const GameContext = createContext<GameState>({} as GameState);
 
 export const useGame = () => useContext(GameContext);
-
-export function withGame(WrappedComponent: any) {
-    return function GameWrappedComponent(props: any) {
-        return <GameContext.Consumer>{state => <WrappedComponent {...props} game={state} />}</GameContext.Consumer>;
-    };
-}
 
 class Game extends Component<GameProviderProps, GameState> {
     app: PIXI.Application;
@@ -110,12 +103,8 @@ class Game extends Component<GameProviderProps, GameState> {
         }
     }
 
-    debug = (message: string, ...args: any[]) => {
-        debugClient('game', message, ...args);
-    };
-
     updateState = async (
-        newState: Partial<GameState> | ((prevState: GameState) => Partial<GameState> | null) | null
+        newState: Partial<GameState> | ((prevState: GameState) => Partial<GameState> | null) | null,
     ) => {
         return new Promise<GameState>(resolve => {
             this.setState(newState as GameState, () => {

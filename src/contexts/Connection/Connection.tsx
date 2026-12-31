@@ -1,12 +1,12 @@
 'use client';
-import { debugClient } from '@/debug';
 import { GameTick } from '@/game/types';
 import { withPathname } from '@/hooks';
+import logger from '@/logger';
 import { Player, PlayerData, ViewerSyncPayload } from '@/types';
-import { compose } from '@/utils';
 import _ from 'lodash';
 import { Component, createContext, useContext } from 'react';
 import { Socket, io } from 'socket.io-client';
+import { compose } from '../utils';
 import { ConnectionListener, ConnectionProviderProps, ConnectionState } from './Connection.types';
 
 const ConnectionContext = createContext<ConnectionState>({} as ConnectionState);
@@ -78,10 +78,6 @@ class Connection extends Component<ConnectionProviderProps, ConnectionState> {
         this.socket?.disconnect();
     }
 
-    debug = (message: string, ...args: any[]) => {
-        debugClient('connection', message, ...args);
-    };
-
     updateState = async (
         newState: Partial<ConnectionState> | ((prevState: ConnectionState) => Partial<ConnectionState> | null) | null,
     ) => {
@@ -94,7 +90,7 @@ class Connection extends Component<ConnectionProviderProps, ConnectionState> {
 
     // Connection handlers
     handleConnect = async () => {
-        this.debug('Connected');
+        logger.client('connection', 'Connected');
 
         // Update state
         await this.updateState({
@@ -111,7 +107,7 @@ class Connection extends Component<ConnectionProviderProps, ConnectionState> {
     };
 
     handleDisconnect = () => {
-        this.debug('Disconnected');
+        logger.client('connection', 'Disconnected');
         this.setState({
             connected: false,
             connecting: false,
@@ -124,7 +120,7 @@ class Connection extends Component<ConnectionProviderProps, ConnectionState> {
     };
 
     handleHostSet = async (gameTick: GameTick) => {
-        this.debug('Set as host');
+        logger.client('connection', 'Set as host');
         await this.updateState({
             host: true,
         });
@@ -153,12 +149,12 @@ class Connection extends Component<ConnectionProviderProps, ConnectionState> {
 
     // Players
     createPlayer = async () => {
-        this.debug('Creating player');
+        logger.client('connection', 'Creating player');
 
         // Check id
         const { id } = this.state;
         if (!id || !this.socket) {
-            this.debug('Cannot create player: no id or socket');
+            logger.client('connection', 'Cannot create player: no id or socket');
             return;
         }
 
