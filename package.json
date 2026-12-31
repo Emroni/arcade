@@ -3,11 +3,11 @@
     "version": "1.0.0",
     "private": false,
     "engines": {
-        "node": "22.x"
+        "node": "24.x"
     },
     "scripts": {
         "serve": "tsx --watch src/server.ts",
-        "dev": "next dev",
+        "dev": "next dev --port 3005",
         "build": "next build",
         "start": "next start",
         "lint": "eslint"
