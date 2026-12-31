@@ -7,10 +7,14 @@ import useResizeObserver from 'use-resize-observer';
 import { Icon } from '../Icon/Icon';
 import { PlayerControllerProps } from './PlayerController.types';
 
-const joystickReset: Point = { x: 100, y: 100 };
+const joystickReset = {
+    angle: 0,
+    force: 0,
+    radius: 0,
+};
 
 export function PlayerController({ onShowConfig }: PlayerControllerProps) {
-    const [joystick, setJoystick] = useState<Point>(joystickReset);
+    const [joystick, setJoystick] = useState(joystickReset);
     const connection = useConnection();
     const containerObserver = useResizeObserver();
     const joystickRef = useRef<SVGGElement>(null);
@@ -28,7 +32,7 @@ export function PlayerController({ onShowConfig }: PlayerControllerProps) {
             {
                 leading: true,
                 trailing: true,
-            }
+            },
         );
     }, [connection]);
 
@@ -38,13 +42,51 @@ export function PlayerController({ onShowConfig }: PlayerControllerProps) {
     }, [containerObserver.width]);
 
     useEffect(() => {
-        connection.on('server.player.hit', () => {
-            console.log('You got hit');
+        window.addEventListener('keydown', handleKeyboard);
+        window.addEventListener('keyup', handleKeyboard);
+
+        return () => {
+            window.removeEventListener('keydown', handleKeyboard);
+            window.removeEventListener('keyup', handleKeyboard);
+        };
+    }, []);
+
+    useEffect(() => {
+        // Emit event on joystick change
+        connection.emit('player.server.control', {
+            angle: joystick.angle,
+            force: joystick.force,
         });
-        connection.on('server.player.dead', () => {
-            console.log('You died');
-        });
-    }, [connection]);
+    }, [connection, joystick]);
+
+    function handleKeyboard(e: KeyboardEvent) {
+        const keyDown = e.type === 'keydown';
+
+        if (e.key.startsWith('Arrow')) {
+            setJoystick(prevJoystick => {
+                const newJoystick = {
+                    ...prevJoystick,
+                };
+
+                if (e.key === 'ArrowUp') {
+                    newJoystick.radius = keyDown ? 1 : 0;
+                    newJoystick.force = newJoystick.radius;
+                } else if (e.key === 'ArrowDown') {
+                    newJoystick.radius = keyDown ? -0.3 : 0;
+                    newJoystick.force = newJoystick.radius;
+                } else if (e.key === 'ArrowLeft' || e.key === 'ArrowRight') {
+                    const amount = e.altKey ? 0.05 : e.shiftKey ? 0.5 : 0.2;
+                    const direction = e.key === 'ArrowLeft' ? -1 : 1;
+                    newJoystick.angle += direction * amount;
+                    newJoystick.radius = keyDown ? 0.3 : 0;
+                }
+
+                return newJoystick;
+            });
+        } else if (keyDown && (e.key === 'a' || e.key === 'b')) {
+            handleButton(e.key);
+        }
+    }
 
     function handleTouchMove(e: TouchEvent) {
         // Get angle and radius
@@ -52,29 +94,22 @@ export function PlayerController({ onShowConfig }: PlayerControllerProps) {
         const dX = touch.clientX - joystickRect.x - joystickRect.width / 2;
         const dY = touch.clientY - joystickRect.y - joystickRect.height / 2;
         const angle = Math.atan2(dY, dX);
-        const radius = Math.min((Math.sqrt(dX * dX + dY * dY) / (joystickRect.width / 2)) * 100, 60);
-
-        // Emit event
-        connection.emit('player.server.control', {
-            angle: _.round(angle, 3),
-            force: _.round(Math.max(0, (radius / 60 - 0.3) / 0.7), 3),
-        });
+        const radius = Math.min((Math.sqrt(dX * dX + dY * dY) / (joystickRect.width / 2)) * 100, 60) / 60;
 
         // Update joystick
         setJoystick({
-            x: radius * Math.sin(-angle + Math.PI / 2) + 100,
-            y: radius * Math.cos(angle - Math.PI / 2) + 100,
+            angle: _.round(angle, 3),
+            force: _.round(Math.max(0, (radius - 0.3) / 0.7), 3),
+            radius: _.round(radius, 3),
         });
     }
 
     function handleTouchEnd() {
-        // Reset joystick
-        setJoystick(joystickReset);
-
-        // Emit event
-        connection.emit('player.server.control', {
-            force: 0,
-        });
+        // Reset joystick force
+        setJoystick(prevJoystick => ({
+            ...prevJoystick,
+            radius: 0,
+        }));
     }
 
     return (
@@ -95,7 +130,12 @@ export function PlayerController({ onShowConfig }: PlayerControllerProps) {
                 >
                     <circle cx={100} cy={100} fill={color} fillOpacity={0.2} r={99} stroke={color} strokeWidth={1} />
                     <circle cx={100} cy={100} fill="#000000" fillOpacity={0.2} r={60} />
-                    <circle cx={joystick.x} cy={joystick.y} fill={color} r={40} />
+                    <circle
+                        cx={joystick.radius * 60 * Math.sin(-joystick.angle + Math.PI / 2) + 100}
+                        cy={joystick.radius * 60 * Math.cos(joystick.angle - Math.PI / 2) + 100}
+                        fill={color}
+                        r={40}
+                    />
                 </g>
 
                 {/* A button */}
