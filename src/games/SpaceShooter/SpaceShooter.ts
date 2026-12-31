@@ -1,6 +1,7 @@
 import logger from '@/logger';
 import { Player, PlayerButtonPayload, PlayerControlPayload } from '@/types';
 import * as PIXI from 'pixi.js';
+import { CONTAINER_HEIGHT, CONTAINER_WIDTH } from '../constants';
 import { Bullet } from './Bullet/Bullet';
 import { Ship } from './Ship/Ship';
 import { TickData } from './SpaceShooter.types';
@@ -19,10 +20,7 @@ export class SpaceShooter {
         this.stage = stage;
 
         // Add background
-        this.background = new PIXI.TilingSprite({
-            height: 512,
-            width: 512,
-        });
+        this.background = new PIXI.TilingSprite();
         this.stage.addChildAt(this.background, 0);
         this.background.anchor.set(0.5);
 
@@ -50,19 +48,20 @@ export class SpaceShooter {
 
     resize(width: number, height: number) {
         // Get size and position based on smallest side
-        const size = Math.min(width, height);
-        const scale = size / 1000;
         const centerX = width / 2;
         const centerY = height / 2;
+        const scale = Math.min(width / CONTAINER_WIDTH, height / CONTAINER_HEIGHT);
+        const h = CONTAINER_HEIGHT * scale;
+        const w = CONTAINER_WIDTH * scale;
 
         // Resize background
         this.background.position.set(centerX, centerY);
-        this.background.height = size;
-        this.background.width = size;
+        this.background.height = h;
+        this.background.width = w;
 
         // Resize container
         this.container.scale.set(scale);
-        this.container.position.set(centerX - size / 2, centerY - size / 2);
+        this.container.position.set(centerX - w / 2, centerY - h / 2);
     }
 
     findBullet = (id: string) => {

@@ -1,6 +1,7 @@
 import { Player, PlayerControlPayload, PlayerData } from '@/types';
 import _ from 'lodash';
 import * as PIXI from 'pixi.js';
+import { CONTAINER_HEIGHT, CONTAINER_WIDTH } from '../../constants';
 import { ShipData } from './Ship.types';
 
 export class Ship extends PIXI.Container {
@@ -65,8 +66,8 @@ export class Ship extends PIXI.Container {
     respawn = () => {
         this.updateHealth(this.healthMax);
         this.sprite.rotation = _.random(0, Math.PI * 2, true);
-        this.x = _.random(0, 1000);
-        this.y = _.random(0, 1000);
+        this.x = _.random(0, CONTAINER_WIDTH);
+        this.y = _.random(0, CONTAINER_HEIGHT);
         this.flash(2);
     };
 
@@ -217,10 +218,10 @@ export class Ship extends PIXI.Container {
         this.y += this.velocityY;
 
         // Wrap around edges
-        if (this.x < 0) this.x = 1000;
-        if (this.x > 1000) this.x = 0;
-        if (this.y < 0) this.y = 1000;
-        if (this.y > 1000) this.y = 0;
+        if (this.x < 0) this.x = CONTAINER_WIDTH;
+        if (this.x > CONTAINER_WIDTH) this.x = 0;
+        if (this.y < 0) this.y = CONTAINER_HEIGHT;
+        if (this.y > CONTAINER_HEIGHT) this.y = 0;
 
         // Return data
         return this.get();
