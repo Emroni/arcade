@@ -54,7 +54,7 @@ class Connection extends Component<ConnectionProviderProps, ConnectionState> {
         }
 
         // Connect to socket
-        this.socket = io(process.env.NEXT_PUBLIC_SERVER_PATH, {
+        this.socket = io(`${window.location.protocol}//${window.location.host}`, {
             query: {
                 role: this.state.role,
             },
@@ -83,7 +83,7 @@ class Connection extends Component<ConnectionProviderProps, ConnectionState> {
     };
 
     updateState = async (
-        newState: Partial<ConnectionState> | ((prevState: ConnectionState) => Partial<ConnectionState> | null) | null
+        newState: Partial<ConnectionState> | ((prevState: ConnectionState) => Partial<ConnectionState> | null) | null,
     ) => {
         return new Promise<ConnectionState>(resolve => {
             this.setState(newState as ConnectionState, () => {
@@ -204,7 +204,7 @@ class Connection extends Component<ConnectionProviderProps, ConnectionState> {
                 JSON.stringify({
                     color: newState.player?.color,
                     name: newState.player?.name,
-                })
+                }),
             );
         }
 

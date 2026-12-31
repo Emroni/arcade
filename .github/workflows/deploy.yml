@@ -4,51 +4,55 @@ on:
     push:
         branches:
             - main
+    workflow_dispatch:
 
 jobs:
     build-and-deploy:
         runs-on: ubuntu-latest
         steps:
-            - name: Checkout Main Branch
-              uses: actions/checkout@v3
+            - name: Checkout repository
+              uses: actions/checkout@v6
               with:
-                  fetch-depth: 0
-                  ref: main
+                  fetch-depth: 1
+
+            - name: Setup pnpm
+              uses: pnpm/action-setup@v4
+              with:
+                  version: 12
 
             - name: Use Node.js
-              uses: actions/setup-node@v3
+              uses: actions/setup-node@v6
               with:
                   node-version: '24.x'
+                  cache: 'pnpm'
 
-            - name: Install SSH Key
+            - name: Install SSH key
               uses: shimataro/ssh-key-action@v2
               with:
                   key: ${{ secrets.SSH_KEY }}
                   known_hosts: 'unnecessary'
 
-            - name: Adding Known Hosts
+            - name: Adding known hosts
               run: ssh-keyscan -H ${{ secrets.SERVER_HOST }} >> ~/.ssh/known_hosts
 
-            - name: Download .env.production
-              run: rsync -vz ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_HOST }}:${{ secrets.SERVER_ROOT }}/.env.production ./
+            - name: Install dependencies
+              run: pnpm install --frozen-lockfile
 
-            - name: Install Dependencies
-              run: yarn install --frozen-lockfile --non-interactive
+            - name: Build app
+              run: pnpm build
 
-            - name: Build Website
-              run: yarn build
-
-            # TODO: Run server through Next.js instead
-            - name: Install game server dependencies
+            - name: Install standalone dependencies
               run: |
+                  rm -rf .next/standalone/node_modules
+                  cp package.json pnpm-lock.yaml pnpm-workspace.yaml .next/standalone/
                   cd .next/standalone
-                  yarn add dotenv-flow socket.io
+                  pnpm install --offline --ignore-scripts
 
-            - name: Copy required files to standalone folder
+            - name: Copy static files and pnpm config to standalone folder
               run: |
                   cp -r .next/static .next/standalone/.next
                   cp -r public .next/standalone
-                  cp -r src .next/standalone
+                  cp pnpm-workspace.yaml .next/standalone/
 
             - name: Upload standalone folder
               run: rsync -avz --delete --exclude-from=".rsync-exclude" .next/standalone/ ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_HOST }}:${{ secrets.SERVER_ROOT }}
