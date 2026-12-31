@@ -55,4 +55,4 @@ jobs:
                   cp pnpm-workspace.yaml .next/standalone/
 
             - name: Upload standalone folder
-              run: rsync -avz --delete --exclude-from=".rsync-exclude" .next/standalone/ ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_HOST }}:${{ secrets.SERVER_ROOT }}
+              run: rsync -avz --delete .next/standalone/ ${{ secrets.SERVER_USERNAME }}@${{ secrets.SERVER_HOST }}:${{ secrets.SERVER_ROOT }}

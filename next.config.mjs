@@ -10,6 +10,13 @@ const nextConfig = {
         '**': ['.nvmrc'],
     },
     serverExternalPackages: ['tsx'],
+    turbopack: {
+        rules: {
+            '*.css': {
+                loaders: ['@tailwindcss/turbopack'],
+            },
+        },
+    },
 };
 
 export default nextConfig;
